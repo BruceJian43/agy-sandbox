@@ -1,0 +1,19 @@
+services:
+  sandbox:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: agy-sandbox:latest
+    init: true
+    command: ["sleep", "infinity"]
+    stdin_open: true
+    tty: true
+    working_dir: /workspace
+    volumes:
+      - agy-config:/home/dev/.gemini
+      - workspace:/workspace
+
+volumes:
+  agy-config:
+    external: true
+  workspace:
