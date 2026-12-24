@@ -87,3 +87,26 @@ podman volume ls --filter "name=agy-"
 ```
 
 </details>
+
+## Optional: GitHub Setup (Fine-grained PAT)
+
+For least-privilege GitHub access, use a per-repository **Fine-grained Personal Access Token (PAT)** instead of sharing your host SSH keys:
+
+1. On GitHub, go to **Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token**.
+2. Under **Repository access**, select **Only select repositories** and pick the target repo.
+3. Under **Repository permissions**, select the permission to grant, then generate and copy the token.
+4. Open a shell inside your project sandbox (`exec sandbox bash`) and run:
+
+```bash
+git config --global user.name "Your Name"
+git config --global user.email "you@example.com"
+git config --global credential.helper store
+
+git clone https://github.com/<username>/<repo>.git
+```
+
+When prompted:
+- **Username**: your GitHub username
+- **Password**: paste the `github_pat_...` token (input is hidden while pasting)
+
+Git will automatically save the credential to `~/.git-credentials` inside that project's container (outside `/workspace` and isolated from other projects).
