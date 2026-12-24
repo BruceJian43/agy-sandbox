@@ -10,10 +10,9 @@ services:
     tty: true
     working_dir: /workspace
     volumes:
-      - agy-config:/home/dev/.gemini
+      - gemini-data:/home/dev/.gemini
       - workspace:/workspace
 
 volumes:
-  agy-config:
-    external: true
+  gemini-data:
   workspace:

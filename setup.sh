@@ -50,16 +50,20 @@ get_podman_compose() {
 DOCKER_CMD="$(get_docker_compose)"
 PODMAN_CMD="$(get_podman_compose)"
 
-select_engine() {
+select_compose() {
   if [ "$ENGINE_CHOICE" = "docker" ]; then
     [ -n "$DOCKER_CMD" ] || { echo "Error: 'docker compose' was not found." >&2; exit 1; }
-    echo "docker|$DOCKER_CMD"
+    echo "$DOCKER_CMD"
     return
   fi
 
   if [ "$ENGINE_CHOICE" = "podman" ]; then
-    [ -n "$PODMAN_CMD" ] || { echo "Error: Neither 'podman compose' nor 'podman-compose' was found." >&2; exit 1; }
-    echo "podman|$PODMAN_CMD"
+    if [ -z "$PODMAN_CMD" ]; then
+      echo "Error: Neither 'podman compose' nor 'podman-compose' was found." >&2
+      echo "Hint: Install 'podman-compose' (e.g. 'sudo apt install podman-compose' or 'pipx install podman-compose')." >&2
+      exit 1
+    fi
+    echo "$PODMAN_CMD"
     return
   fi
 
@@ -70,24 +74,26 @@ select_engine() {
     while true; do
       read -rp "Choose container engine [1-2]: " choice
       case "$choice" in
-        1) echo "docker|$DOCKER_CMD"; return ;;
-        2) echo "podman|$PODMAN_CMD"; return ;;
+        1) echo "$DOCKER_CMD"; return ;;
+        2) echo "$PODMAN_CMD"; return ;;
         *) echo "Please enter 1 or 2." >&2 ;;
       esac
     done
   elif [ -n "$DOCKER_CMD" ]; then
-    echo "docker|$DOCKER_CMD"
+    echo "$DOCKER_CMD"
   elif [ -n "$PODMAN_CMD" ]; then
-    echo "podman|$PODMAN_CMD"
+    echo "$PODMAN_CMD"
+  elif command -v podman >/dev/null 2>&1; then
+    echo "Error: 'podman' was found, but no Compose provider is installed." >&2
+    echo "Hint: Install 'podman-compose' (e.g. 'sudo apt install podman-compose' or 'pipx install podman-compose')." >&2
+    exit 1
   else
     echo "Error: Neither 'docker compose' nor 'podman compose' was found." >&2
     exit 1
   fi
 }
 
-SELECTED="$(select_engine)"
-ENGINE="${SELECTED%%|*}"
-COMPOSE="${SELECTED#*|}"
+COMPOSE="$(select_compose)"
 
 if [ -z "$PROJECT_NAME" ]; then
   read -rp "Project name [default]: " PROJECT_NAME
@@ -102,10 +108,8 @@ fi
 COMPOSE_PROJECT="agy-${PROJECT_NAME}"
 
 echo "==> Engine:  $COMPOSE"
-echo "==> Project: $COMPOSE_PROJECT (workspace volume: ${COMPOSE_PROJECT}_workspace)"
-
-echo "==> Ensuring shared config volume 'agy-config' exists..."
-"$ENGINE" volume inspect agy-config >/dev/null 2>&1 || "$ENGINE" volume create agy-config >/dev/null
+echo "==> Project: $COMPOSE_PROJECT"
+echo "    Volumes: ${COMPOSE_PROJECT}_gemini-data, ${COMPOSE_PROJECT}_workspace"
 
 echo "==> Building image..."
 $COMPOSE -p "$COMPOSE_PROJECT" build

@@ -4,24 +4,24 @@ Run Google Antigravity CLI (`agy`) inside isolated **Docker** or **Podman** cont
 
 ## Highlights
 
-- **Zero host filesystem mounts**: code lives in per-project named volumes rather than bind-mounted host directories.
-- **Multi-project isolation**: run multiple isolated sandboxes in parallel using Compose project names (`-p agy-<project>`).
+- **Zero host filesystem mounts**: code and `agy` state live in per-project named volumes rather than bind-mounted host directories.
+- **Full per-project isolation**: each project gets its own container, workspace volume, and `~/.gemini` volume — keeping conversation history, Knowledge Items, and credentials completely isolated across projects.
 - **Docker & Podman support**: pass `--docker` or `--podman`, or let `setup.sh` auto-detect / prompt when both are installed.
-- **Shared Google OAuth login**: sign in once via headless `agy login --no-browser` using your host browser; credentials persist across restarts, rebuilds, and projects.
+- **Headless Google OAuth**: sign in via `agy login --no-browser` using your host browser; credentials persist across restarts and rebuilds.
 
 ## How Volumes Work
 
-`compose.yaml` defines two volumes:
+`compose.yml` defines two per-project volumes (auto-prefixed by `-p agy-<project>`):
 
-| Volume | Behavior | Purpose |
+| Volume | Actual Volume Name | Purpose |
 |---|---|---|
-| `agy-config` (`external: true`) | Shared across all projects | Stores your Google OAuth session & `agy` CLI config (`/home/dev/.gemini`) |
-| `workspace` | Auto-prefixed by `-p` into `agy-<project>_workspace` | Isolated per-project code directory (`/workspace`) |
+| `gemini-data` | `agy-<project>_gemini-data` | Isolated per-project Google OAuth session, conversation history, Knowledge Items, and `agy` CLI config (`/home/dev/.gemini`) |
+| `workspace` | `agy-<project>_workspace` | Isolated per-project code directory (`/workspace`) |
 
 ## Prerequisites
 
 - **Docker** with Docker Compose (`docker compose`), **or**
-- **Podman** with Podman Compose (`podman compose` or `podman-compose`)
+- **Podman** with `podman-compose` (`podman compose` or `podman-compose`)
 
 ## Quick Start
 
@@ -37,10 +37,10 @@ chmod +x setup.sh
 ```
 
 `setup.sh` will:
-1. Ensure the shared `agy-config` volume exists.
-2. Build the `agy-sandbox:latest` image from `Dockerfile`.
-3. Check Google auth status (and walk you through `agy login --no-browser` on first run).
-4. Start the project sandbox container (`agy-<project>-sandbox-1`) and auto-create `agy-<project>_workspace`.
+1. Build the `agy-sandbox:latest` image from `Dockerfile`.
+2. Auto-create the per-project volumes (`agy-<project>_gemini-data` and `agy-<project>_workspace`).
+3. Check Google auth status for this project (and walk you through `agy login --no-browser` on first run).
+4. Start the project sandbox container (`agy-<project>-sandbox-1`).
 
 ## Daily Usage
 

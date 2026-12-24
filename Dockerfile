@@ -4,7 +4,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     curl ca-certificates git openssh-client \
     && rm -rf /var/lib/apt/lists/*
 
-RUN useradd -m -s /bin/bash dev
+RUN useradd -m -s /bin/bash dev \
+    && mkdir -p /home/dev/.gemini /workspace \
+    && chown -R dev:dev /home/dev/.gemini /workspace
 USER dev
 WORKDIR /home/dev
 
